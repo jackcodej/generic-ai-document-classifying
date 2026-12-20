@@ -25,19 +25,29 @@ python -m pip install -r requirements-dev.txt
 
 ## Usage
 
-Download and unzip the Kaggle dataset to `data/dataset/` (gitignored), then:
+The dataset is downloaded from Kaggle automatically (see below), so there is nothing to unzip:
 
 ```bash
-python -m docclf ingest data/dataset          # validate files, show train/test split counts
-python -m docclf train  data/dataset          # OCR + train + evaluate -> artifacts/
-python -m docclf predict some_scan.png        # {"label": ..., "confidence": ..., "needs_review": ...}
-pytest                                        # synthetic end-to-end smoke test
+docclf ingest                    # downloads the Kaggle dataset (cached), shows split counts
+docclf train                     # OCR + train + evaluate -> artifacts/
+docclf train --refresh           # force a fresh download of the latest dataset version
+docclf train path/to/folder      # or use your own <class>/<images> folder instead
+docclf predict some_scan.png     # {"label": ..., "confidence": ..., "needs_review": ...}
+pytest                           # fast synthetic tests (no network)
+RUN_INTEGRATION=1 pytest         # also downloads the real dataset from Kaggle
 ```
 
 `train` writes to `artifacts/`: `model.joblib`, `model_metadata.json`, `manifest.csv`,
 `confusion_matrix.png`, and `errors.csv` (the misclassified test docs: start your debugging there).
 OCR output is cached in `.ocr_cache/` by default, so only the first run is slow. Set
 `DOCCLF_OCR_CACHE=/path/to/cache` to change it.
+
+## Where the data lives
+
+Nothing is stored in the repo. [`kagglehub`](https://github.com/Kaggle/kagglehub) downloads the
+dataset into its own cache (`~/.cache/kagglehub` by default), and later runs reuse that copy
+instead of downloading again. Use `--refresh` to pull the latest version, set `KAGGLEHUB_CACHE`
+to move the cache elsewhere, or delete the cache folder to reclaim the disk space.
 
 ## Design notes
 
