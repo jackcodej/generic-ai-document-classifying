@@ -12,9 +12,12 @@ Built against the [Kaggle Document Classification Dataset](https://www.kaggle.co
 
 ## Setup
 
+Python 3.10 or newer is required; the project is tested with Python 3.12.
+
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -e "."
+python -m pip install -r requirements-dev.txt
 # Tesseract OCR engine (system package):
 #   macOS:  brew install tesseract
 #   Ubuntu: sudo apt install tesseract-ocr
@@ -31,15 +34,32 @@ python -m docclf predict some_scan.png        # {"label": ..., "confidence": ...
 pytest                                        # synthetic end-to-end smoke test
 ```
 
-`train` writes to `artifacts/`: `model.joblib`, `manifest.csv`, `confusion_matrix.png`,
-and `errors.csv` (the misclassified test docs: start your debugging there).
-OCR output is cached in `.ocr_cache/`, so only the first run is slow.
+`train` writes to `artifacts/`: `model.joblib`, `model_metadata.json`, `manifest.csv`,
+`confusion_matrix.png`, and `errors.csv` (the misclassified test docs: start your debugging there).
+OCR output is cached in `.ocr_cache/` by default, so only the first run is slow. Set
+`DOCCLF_OCR_CACHE=/path/to/cache` to change it.
 
 ## Design notes
 
 - **Stage per module** (`ingest.py`, `extract.py`, `model.py`) so any stage can be replaced independently.
 - **Low-confidence handling**: `predict` returns `needs_review: true` below a threshold (default 0.6) or when OCR finds no text.
 - **Evaluation**: stratified 80/20 split, plus k-fold CV on the train portion. The dataset is small (~55 docs/class), so treat numbers as noisy.
+
+## Development
+
+```bash
+ruff check .
+pytest -q
+```
+
+The smoke test skips automatically when the Tesseract binary is unavailable.
+
+## Limitations
+
+- A held-out 80/20 split is noisy for a small dataset; repeated stratified CV is preferable as the headline result.
+- The saved model is trained on the training split only. Retrain on all available documents once evaluation is complete.
+- The three-class model cannot represent unseen document types. Treat low-confidence or unknown documents as review cases.
+- Near-duplicate documents should be grouped or hashed before splitting to avoid optimistic results.
 
 ## Ideas for next steps
 

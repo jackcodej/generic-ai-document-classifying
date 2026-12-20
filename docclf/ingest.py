@@ -15,7 +15,7 @@ def is_valid_image(path: Path) -> bool:
         with Image.open(path) as im:
             im.verify()
         return True
-    except Exception:
+    except (OSError, SyntaxError):
         return False
 
 
@@ -41,7 +41,7 @@ def build_manifest(root: str | Path, test_size: float = 0.2, seed: int = 42) -> 
         print(f"[ingest] skipped {len(skipped)} unreadable file(s): {skipped[:3]}...")
 
     df = pd.DataFrame(rows)
-    train_idx, test_idx = train_test_split(
+    _, test_idx = train_test_split(
         df.index, test_size=test_size, random_state=seed, stratify=df["label"]
     )
     df["split"] = "train"

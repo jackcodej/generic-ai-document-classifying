@@ -1,5 +1,6 @@
 """End-to-end smoke test on synthetic text images (no Kaggle download needed)."""
 import random
+import shutil
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -8,11 +9,22 @@ from docclf.ingest import build_manifest
 from docclf.model import predict, train_and_evaluate
 
 pytest.importorskip("pytesseract")
+pytestmark = pytest.mark.skipif(
+    shutil.which("tesseract") is None,
+    reason="Tesseract OCR binary is not installed",
+)
 
 VOCAB = {
-    "email": "From To Subject Sent Received Attachments Chris Seth Re Fwd regards meeting forwarded".split(),
-    "resume": "Curriculum Vitae Education Experience Skills Objective University Positions References degree".split(),
-    "scientific_publication": "Abstract Methods Results Experimental Figure Analysis measured samples Journal".split(),
+    "email": (
+        "From To Subject Sent Received Attachments Chris Seth Re Fwd regards meeting forwarded"
+    ).split(),
+    "resume": (
+        "Curriculum Vitae Education Experience Skills Objective "
+        "University Positions References degree"
+    ).split(),
+    "scientific_publication": (
+        "Abstract Methods Results Experimental Figure Analysis measured samples Journal"
+    ).split(),
 }
 
 

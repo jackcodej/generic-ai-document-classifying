@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytesseract
 from PIL import Image, ImageOps
 
-CACHE_DIR = Path(".ocr_cache")
+CACHE_DIR = Path(os.getenv("DOCCLF_OCR_CACHE", ".ocr_cache"))
 
 
 def _cache_path(image_path: Path) -> Path:
@@ -35,5 +36,6 @@ def ocr_image(path: str | Path, use_cache: bool = True) -> str:
 
 
 def ocr_many(paths, workers: int = 4) -> list[str]:
+    os.environ.setdefault("OMP_THREAD_LIMIT", "1")
     with ThreadPoolExecutor(max_workers=workers) as ex:  # tesseract runs as a subprocess
         return list(ex.map(ocr_image, paths))
